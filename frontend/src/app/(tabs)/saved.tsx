@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -10,9 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-
 const SAVED_KEY = '@find_scholar_saved';
-
 type Scholarship = {
   _id: string;
   name: string;
@@ -31,16 +30,13 @@ type Scholarship = {
   officialLink?: string;
   lastVerified?: string;
 };
-
 export default function SavedScreen() {
   const router = useRouter();
   const [savedScholarships, setSavedScholarships] = useState<Scholarship[]>([]);
   const [loading, setLoading] = useState(true);
-
   const loadSavedScholarships = async () => {
     try {
       const saved = await AsyncStorage.getItem(SAVED_KEY);
-
       if (saved) {
         setSavedScholarships(JSON.parse(saved));
       } else {
@@ -52,30 +48,25 @@ export default function SavedScreen() {
       setLoading(false);
     }
   };
-
   useFocusEffect(
     useCallback(() => {
       loadSavedScholarships();
     }, [])
   );
-
   const removeScholarship = async (id: string) => {
     try {
       const updated = savedScholarships.filter(
         (scholarship) => scholarship._id !== id
       );
-
       await AsyncStorage.setItem(
         SAVED_KEY,
         JSON.stringify(updated)
       );
-
       setSavedScholarships(updated);
     } catch (error) {
       console.error('Failed to remove scholarship:', error);
     }
   };
-
   const confirmRemove = (scholarship: Scholarship) => {
     Alert.alert(
       'Remove Scholarship',
@@ -93,7 +84,6 @@ export default function SavedScreen() {
       ]
     );
   };
-
   const openDetails = (scholarship: Scholarship) => {
     router.push({
       pathname: '/scholarship-details',
@@ -131,7 +121,6 @@ export default function SavedScreen() {
       },
     });
   };
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -143,42 +132,36 @@ export default function SavedScreen() {
           <View>
             <Text style={styles.title}>Saved Scholarships</Text>
             <Text style={styles.subtitle}>
-              Opportunities you've saved for later
+              {savedScholarships.length === 1
+                ? '1 opportunity saved for later'
+                : `${savedScholarships.length} opportunities saved for later`}
             </Text>
           </View>
-
           <View style={styles.countBadge}>
             <Text style={styles.countText}>
               {savedScholarships.length}
             </Text>
           </View>
         </View>
-
         {/* Loading */}
         {loading && (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>
-              Loading...
-            </Text>
+            <ActivityIndicator size="large" color="#4F46E5" />
           </View>
         )}
-
         {/* Empty state */}
         {!loading && savedScholarships.length === 0 && (
           <View style={styles.emptyState}>
             <View style={styles.emptyIconContainer}>
               <Text style={styles.emptyIcon}>♡</Text>
             </View>
-
             <Text style={styles.emptyTitle}>
               No saved scholarships
             </Text>
-
             <Text style={styles.emptyText}>
-              Save scholarships you're interested in and
-              they'll appear here.
+              Tap the heart on any scholarship to keep it here
+              for quick access later.
             </Text>
-
             <TouchableOpacity
               style={styles.browseButton}
               onPress={() => router.push('/search')}
@@ -189,19 +172,18 @@ export default function SavedScreen() {
             </TouchableOpacity>
           </View>
         )}
-
         {/* Saved scholarships */}
         {!loading &&
           savedScholarships.map((scholarship) => (
             <TouchableOpacity
               key={scholarship._id}
               style={styles.scholarshipCard}
+              activeOpacity={0.8}
               onPress={() => openDetails(scholarship)}
             >
               <View style={styles.iconContainer}>
                 <Text style={styles.icon}>🎓</Text>
               </View>
-
               <View style={styles.scholarshipInfo}>
                 <Text
                   style={styles.scholarshipName}
@@ -209,14 +191,12 @@ export default function SavedScreen() {
                 >
                   {scholarship.name}
                 </Text>
-
                 <Text
                   style={styles.provider}
                   numberOfLines={1}
                 >
                   {scholarship.provider}
                 </Text>
-
                 <View style={styles.tagsRow}>
                   {(scholarship.educationLevels || [])
                     .slice(0, 2)
@@ -230,7 +210,6 @@ export default function SavedScreen() {
                         </Text>
                       </View>
                     ))}
-
                   {(scholarship.fieldsOfStudy || [])
                     .slice(0, 1)
                     .map((field) => (
@@ -245,9 +224,10 @@ export default function SavedScreen() {
                     ))}
                 </View>
               </View>
-
               <TouchableOpacity
                 style={styles.removeButton}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel="Remove from saved"
                 onPress={() => confirmRemove(scholarship)}
               >
                 <Text style={styles.removeIcon}>♥</Text>
@@ -258,18 +238,15 @@ export default function SavedScreen() {
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-
   container: {
     paddingHorizontal: 20,
     paddingBottom: 35,
   },
-
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -277,19 +254,16 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     marginBottom: 22,
   },
-
   title: {
     fontSize: 27,
     fontWeight: '800',
     color: '#0F172A',
   },
-
   subtitle: {
     fontSize: 13,
     color: '#64748B',
     marginTop: 4,
   },
-
   countBadge: {
     minWidth: 38,
     height: 38,
@@ -299,13 +273,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 10,
   },
-
   countText: {
     fontSize: 14,
     fontWeight: '800',
     color: '#4F46E5',
   },
-
   scholarshipCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 17,
@@ -316,7 +288,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-
   iconContainer: {
     width: 50,
     height: 50,
@@ -326,48 +297,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-
   icon: {
     fontSize: 22,
   },
-
   scholarshipInfo: {
     flex: 1,
   },
-
   scholarshipName: {
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 19,
     color: '#0F172A',
   },
-
   provider: {
     fontSize: 12,
     color: '#64748B',
     marginTop: 3,
   },
-
   tagsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 5,
     marginTop: 7,
   },
-
   tag: {
     backgroundColor: '#EEF2FF',
     paddingHorizontal: 7,
     paddingVertical: 4,
     borderRadius: 6,
   },
-
   tagText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '600',
     color: '#4F46E5',
   },
-
   removeButton: {
     width: 38,
     height: 38,
@@ -377,18 +340,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginLeft: 7,
   },
-
   removeIcon: {
     fontSize: 18,
     color: '#EF4444',
   },
-
   emptyState: {
     alignItems: 'center',
     paddingTop: 80,
     paddingHorizontal: 25,
   },
-
   emptyIconContainer: {
     width: 80,
     height: 80,
@@ -398,18 +358,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-
   emptyIcon: {
     fontSize: 42,
     color: '#4F46E5',
   },
-
   emptyTitle: {
     fontSize: 20,
     fontWeight: '800',
     color: '#0F172A',
   },
-
   emptyText: {
     fontSize: 13,
     lineHeight: 20,
@@ -417,7 +374,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
   },
-
   browseButton: {
     backgroundColor: '#4F46E5',
     paddingHorizontal: 20,
@@ -425,7 +381,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginTop: 20,
   },
-
   browseButtonText: {
     color: '#FFFFFF',
     fontSize: 14,
